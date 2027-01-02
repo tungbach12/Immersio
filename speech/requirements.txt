@@ -1,0 +1,10 @@
+# CPU-only torch is installed first by the Dockerfile from the PyTorch CPU index.
+openpronounce==1.1.0
+fastapi==0.133.1
+uvicorn==0.54.0
+python-multipart==0.0.34
+httpx==0.28.1
+# TinyASR is built from its sdist in the Dockerfile (no aarch64 wheel on PyPI).
+kokoro-onnx==0.7.0
+phonemizer==3.6.0
+onnxruntime==1.32.0

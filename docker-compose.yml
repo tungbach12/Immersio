@@ -63,6 +63,33 @@ services:
         reservations:
           memory: 320M
 
+  # Self-hosted pronunciation engine (see speech/). Replaces the Azure Speech
+  # pronunciation-assessment call (and the TTS fallback path): AzureSpeechClient
+  # derives both endpoint URLs from Azure__Speech__Endpoint, which the deploy
+  # workflow points at http://immersio-speech:8080/. CPU-only, models baked in.
+  immersio-speech:
+    image: ghcr.io/${GITHUB_REPOSITORY_OWNER:-tungbach12}/immersio-speech:latest
+    container_name: immersio-speech
+    restart: always
+    environment:
+      - SPEECH_THREADS=2
+      - SPEECH_TRANSCRIBE=1
+      - SPEECH_ASR=tinyasr
+      - SPEECH_TINYASR_MODEL=en-es-it-pt
+      - SPEECH_TTS=kokoro
+      - SPEECH_MAX_AUDIO_SECONDS=60
+      - NINE_ROUTER_BASE_URL=https://9routerhelios.duckdns.org/v1
+      - NINE_ROUTER_API_KEY=${NINE_ROUTER_API_KEY:-}
+      - HF_HUB_DISABLE_TELEMETRY=1
+    networks:
+      - immersio-network
+    deploy:
+      resources:
+        limits:
+          memory: 2560M
+        reservations:
+          memory: 1200M
+
   # Cache for expensive LLM results (dictionary lookup) and the scenarios catalog.
   # Capped hard: this VPS is memory-constrained, and allkeys-lru evicts rather
   # than OOMing if the cap is ever reached.

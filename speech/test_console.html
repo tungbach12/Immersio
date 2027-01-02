@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Immersio Speech — Test Console</title>
+<style>
+  :root { color-scheme: dark; --bg:#0b1020; --card:#141b2e; --line:#243049; --fg:#e8eefc; --muted:#8fa3c8;
+          --accent:#5b8cff; --good:#22c55e; --mid:#f59e0b; --bad:#ef4444; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 18px 14px 60px; }
+  h1 { font-size: 20px; margin: 6px 0 10px; }
+  h1 small { color: var(--muted); font-weight: 500; font-size: 13px; margin-left: 6px; }
+  .badges { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
+  .badge { background:#1b2540; border:1px solid var(--line); border-radius:999px; padding:3px 10px; font-size:12px; color:var(--muted); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:14px; }
+  h2 { font-size:15px; margin:0 0 10px; letter-spacing:.02em; }
+  textarea { width:100%; background:#0e1526; color:var(--fg); border:1px solid var(--line); border-radius:10px; padding:9px 10px; font:inherit; resize:vertical; }
+  select { background:#0e1526; color:var(--fg); border:1px solid var(--line); border-radius:10px; padding:8px 10px; font:inherit; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
+  button { font:inherit; border-radius:10px; padding:9px 14px; border:1px solid var(--line); background:#1c2744; color:var(--fg); cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  button.primary.recording { background:var(--bad); border-color:var(--bad); }
+  button.ghost { background:transparent; }
+  button:disabled { opacity:.5; cursor:default; }
+  .muted { color:var(--muted); font-size:13px; }
+  label.file { font-size:13px; color:var(--muted); }
+  audio { width:100%; margin-top:10px; }
+  .scores { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:8px; margin:12px 0 8px; }
+  .score { background:#0e1526; border:1px solid var(--line); border-radius:12px; padding:8px 6px; text-align:center; }
+  .score b { display:block; font-size:22px; line-height:1.1; }
+  .score span { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  .good { color:var(--good); } .mid { color:var(--mid); } .bad { color:var(--bad); }
+  .transcript { margin:8px 0; font-size:14px; }
+  .transcript b { color:var(--muted); font-weight:500; }
+  .words { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  details.word { background:#0e1526; border:1px solid var(--line); border-radius:10px; padding:5px 9px; }
+  details.word summary { cursor:pointer; list-style:none; white-space:nowrap; }
+  details.word summary::-webkit-details-marker { display:none; }
+  details.word b { margin-left:4px; }
+  details.word em { color:var(--bad); font-style:normal; font-size:12px; margin-left:4px; }
+  .ph { margin-top:6px; font-size:12px; display:flex; flex-wrap:wrap; gap:4px; }
+  .ph span { background:#1b2540; border-radius:6px; padding:1px 6px; }
+  .warn { margin-top:8px; color:var(--mid); font-size:13px; }
+  pre.err { background:#2a1116; border:1px solid #5b1f28; border-radius:10px; padding:10px; overflow:auto; font-size:12px; }
+  @media (max-width: 560px) { .scores { grid-template-columns:repeat(3, minmax(0,1fr)); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Immersio Speech <small>test console · VPS1</small></h1>
+  <div id="health" class="badges"><span class="badge">đang tải health…</span></div>
+
+  <section class="card">
+    <h2>1 · Chấm phát âm (mức 2, phoneme)</h2>
+    <textarea id="ref" rows="2">Three thin thieves thought about this.</textarea>
+    <div class="row">
+      <button id="recBtn" class="primary">🎙 Ghi âm</button>
+      <span id="recState" class="muted"></span>
+      <label class="file">hoặc chọn file: <input id="file" type="file" accept="audio/*"></label>
+      <button id="sendBtn" class="ghost">Chấm câu</button>
+    </div>
+    <audio id="player" controls hidden></audio>
+    <div id="assessOut"></div>
+  </section>
+
+  <section class="card">
+    <h2>2 · TTS (Kokoro local, edge-tts fallback)</h2>
+    <div class="row">
+      <label>Giọng&nbsp;
+        <select id="voice">
+          <optgroup label="en-US">
+            <option>en-US-JennyNeural</option><option>en-US-AriaNeural</option>
+            <option>en-US-GuyNeural</option><option>en-US-DavisNeural</option>
+            <option>en-US-JaneNeural</option><option>en-US-TonyNeural</option>
+          </optgroup>
+          <optgroup label="en-GB">
+            <option>en-GB-SoniaNeural</option><option>en-GB-RyanNeural</option>
+          </optgroup>
+          <optgroup label="es-ES">
+            <option>es-ES-ElviraNeural</option><option>es-ES-AlvaroNeural</option>
+          </optgroup>
+          <optgroup label="fr-FR">
+            <option>fr-FR-DeniseNeural</option><option>fr-FR-HenriNeural</option><option>fr-FR-EloiseNeural</option>
+          </optgroup>
+          <optgroup label="it-IT">
+            <option>it-IT-ElsaNeural</option><option>it-IT-DiegoNeural</option>
+          </optgroup>
+          <optgroup label="ja-JP">
+            <option>ja-JP-NanamiNeural</option><option>ja-JP-KeitaNeural</option>
+            <option>ja-JP-AoiNeural</option><option>ja-JP-DaichiNeural</option>
+          </optgroup>
+          <optgroup label="zh-CN">
+            <option>zh-CN-XiaoxiaoNeural</option><option>zh-CN-YunxiNeural</option>
+            <option>zh-CN-XiaohanNeural</option><option>zh-CN-YunyangNeural</option>
+          </optgroup>
+          <optgroup label="vi-VN (fallback edge-tts)">
+            <option>vi-VN-HoaiMyNeural</option><option>vi-VN-NamMinhNeural</option>
+          </optgroup>
+          <optgroup label="ko-KR (fallback edge-tts)">
+            <option>ko-KR-SunHiNeural</option><option>ko-KR-InJoonNeural</option>
+          </optgroup>
+          <optgroup label="de-DE (fallback edge-tts)">
+            <option>de-DE-KatjaNeural</option><option>de-DE-ConradNeural</option>
+          </optgroup>
+        </select>
+      </label>
+    </div>
+    <textarea id="ttsText" rows="2" style="margin-top:10px">Three thin thieves thought about this.</textarea>
+    <div class="row">
+      <button id="ttsBtn" class="primary">🔊 Nghe thử</button>
+      <span id="ttsMeta" class="muted"></span>
+    </div>
+    <audio id="ttsPlayer" controls hidden></audio>
+  </section>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let recBlob = null, mediaRecorder = null, chunks = [], recording = false, recTimer = null;
+
+fetch('/health').then(r => r.json()).then(h => {
+  const bits = [
+    'engine ' + h.engine + ' ' + h.engine_version,
+    'ASR ' + (h.asr || 'off') + ' · ' + (h.asr_model || '—'),
+    'TTS ' + h.tts + (h.kokoro_available ? '' : ' (unavailable)'),
+    'threads ' + h.threads,
+  ];
+  $('health').innerHTML = bits.map(b => '<span class="badge">' + b + '</span>').join('');
+}).catch(e => { $('health').textContent = 'health lỗi: ' + e; });
+
+function scoreClass(n) { return n >= 80 ? 'good' : n >= 50 ? 'mid' : 'bad'; }
+
+function renderAssess(j, ms, kb) {
+  const nb = (j.NBest || [])[0] || {};
+  const eng = j.Engine || {};
+  const cards = [
+    ['Tổng', nb.PronScore], ['Accuracy', nb.AccuracyScore], ['Fluency', nb.FluencyScore],
+    ['Completeness', nb.CompletenessScore], ['Prosody', nb.ProsodyScore == null ? '—' : nb.ProsodyScore],
+  ].map(([k, v]) => '<div class="score"><b class="' + (typeof v === 'number' ? scoreClass(v) : '') + '">' + (v == null ? '—' : v) + '</b><span>' + k + '</span></div>').join('');
+
+  const words = (nb.Words || []).map(w => {
+    const ph = (w.Phonemes || []).map(p => '<span class="' + scoreClass(p.AccuracyScore) + '">' + p.Phoneme + ' ' + p.AccuracyScore + '</span>').join(' ') || '—';
+    const err = (w.ErrorType && w.ErrorType !== 'None') ? '<em>' + w.ErrorType + '</em>' : '';
+    return '<details class="word"><summary class="' + scoreClass(w.AccuracyScore) + '">' + w.Word + '<b>' + w.AccuracyScore + '</b>' + err + '</summary><div class="ph">' + ph + '</div></details>';
+  }).join('');
+
+  const warn = (eng.reliable === false) ? '<div class="warn">⚠ unreliable: ' + (eng.reasons || []).join(', ') + '</div>' : '';
+
+  $('assessOut').innerHTML =
+    '<div class="scores">' + cards + '</div>' +
+    '<div class="transcript"><b>Máy nghe được:</b> ' + (j.DisplayText || '—') + '</div>' +
+    '<div class="words">' + words + '</div>' +
+    warn +
+    '<div class="muted" style="margin-top:8px">' + ms + ' ms · ' + kb + ' KB · bấm vào từ để xem âm vị</div>';
+}
+
+async function assess(blob, name) {
+  if (!blob) { $('recState').textContent = 'Chưa có audio — ghi âm hoặc chọn file.'; return; }
+  $('recState').textContent = 'Đang chấm…';
+  const fd = new FormData();
+  fd.append('audio', blob, name || 'recording.webm');
+  fd.append('text', $('ref').value);
+  fd.append('lang', 'en');
+  const t0 = performance.now();
+  try {
+    const r = await fetch('/assess', { method: 'POST', body: fd });
+    const ms = Math.round(performance.now() - t0);
+    const data = await r.json();
+    if (!r.ok) {
+      $('assessOut').innerHTML = '<pre class="err">' + JSON.stringify(data, null, 2) + '</pre>';
+      $('recState').textContent = 'Lỗi ' + r.status;
+      return;
+    }
+    renderAssess(data, ms, (blob.size / 1024).toFixed(1));
+    $('recState').textContent = '';
+  } catch (e) {
+    $('recState').textContent = 'Lỗi gọi /assess: ' + e;
+  }
+}
+
+$('recBtn').onclick = async () => {
+  if (recording) { mediaRecorder.stop(); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) {
+    $('recState').textContent = 'Trình duyệt không hỗ trợ ghi âm ở trang này — hãy dùng HTTPS (tailscale serve) hoặc chọn file.';
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+    const mime = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
+    chunks = [];
+    mediaRecorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+    mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    mediaRecorder.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      recording = false; clearInterval(recTimer);
+      $('recBtn').classList.remove('recording'); $('recBtn').textContent = '🎙 Ghi âm';
+      recBlob = new Blob(chunks, { type: mime || 'audio/webm' });
+      const url = URL.createObjectURL(recBlob);
+      $('player').src = url; $('player').hidden = false;
+      const kb = (recBlob.size / 1024).toFixed(1);
+      $('recState').textContent = 'Đã ghi ' + kb + ' KB — đang chấm…';
+      assess(recBlob, 'recording.' + (mime.includes('mp4') ? 'mp4' : 'webm'));
+    };
+    mediaRecorder.start();
+    recording = true;
+    const t0 = Date.now();
+    $('recBtn').classList.add('recording'); $('recBtn').textContent = '⏹ Dừng';
+    recTimer = setInterval(() => { $('recState').textContent = 'Đang ghi… ' + ((Date.now() - t0) / 1000).toFixed(1) + 's'; }, 100);
+  } catch (e) {
+    $('recState').textContent = 'Không mở được mic: ' + e.message;
+  }
+};
+
+$('file').onchange = (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  recBlob = f;
+  $('player').src = URL.createObjectURL(f); $('player').hidden = false;
+  $('recState').textContent = 'Đã chọn ' + f.name + ' (' + (f.size / 1024).toFixed(1) + ' KB)';
+};
+
+$('sendBtn').onclick = () => assess(recBlob, recBlob && recBlob.name ? recBlob.name : 'upload.bin');
+
+$('ttsBtn').onclick = async () => {
+  const voice = $('voice').value, text = $('ttsText').value.trim();
+  if (!text) return;
+  $('ttsMeta').textContent = 'Đang tổng hợp…';
+  const t0 = performance.now();
+  try {
+    const r = await fetch('/v1/audio/speech', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'edge-tts/' + voice, input: text })
+    });
+    const ms = Math.round(performance.now() - t0);
+    if (!r.ok) { $('ttsMeta').textContent = 'Lỗi ' + r.status + ': ' + (await r.text()).slice(0, 200); return; }
+    const blob = await r.blob();
+    $('ttsPlayer').src = URL.createObjectURL(blob);
+    $('ttsPlayer').hidden = false;
+    $('ttsPlayer').play();
+    $('ttsMeta').textContent = (r.headers.get('X-TTS-Engine') || '?') + ' · ' + (blob.size / 1024).toFixed(1) + ' KB · ' + ms + ' ms';
+  } catch (e) {
+    $('ttsMeta').textContent = 'Lỗi: ' + e;
+  }
+};
+</script>
+</body>
+</html>
